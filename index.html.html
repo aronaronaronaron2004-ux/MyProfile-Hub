@@ -1,0 +1,1038 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NexusID — Modern Authentication & Profile Portal</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            200: '#c7d2fe',
+                            300: '#a5b4fc',
+                            400: '#818cf8',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                            800: '#3730a3',
+                            900: '#312e81',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-slate-50 text-slate-900 font-sans antialiased min-h-screen flex flex-col selection:bg-brand-500 selection:text-white">
+
+    <!-- Toast Notification Container (Replaces alert()) -->
+    <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- Top Navigation Bar -->
+    <header class="bg-white/80 backdrop-blur-md border-b border-slate-200 sticky top-0 z-30">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <!-- Brand Logo -->
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-brand-600 to-indigo-400 flex items-center justify-center text-white shadow-md shadow-brand-500/20">
+                    <i data-lucide="shield-check" class="w-5 h-5"></i>
+                </div>
+                <span class="font-bold text-xl tracking-tight text-slate-900">Nexus<span class="text-brand-600">ID</span></span>
+            </div>
+
+            <!-- Navigation Actions (Dynamic based on Auth State) -->
+            <div id="nav-actions" class="flex items-center gap-3">
+                <button onclick="switchAuthTab('login')" id="nav-login-btn" class="text-sm font-medium text-slate-600 hover:text-brand-600 px-3 py-2 rounded-lg transition-colors">
+                    Sign In
+                </button>
+                <button onclick="switchAuthTab('register')" id="nav-register-btn" class="text-sm font-medium bg-brand-600 hover:bg-brand-700 text-white px-4 py-2 rounded-xl shadow-sm transition-all">
+                    Create Account
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="flex-grow flex items-center justify-center p-4 sm:p-6 lg:p-8">
+        
+        <!-- ==================== AUTHENTICATION VIEW (LOGIN & REGISTER) ==================== -->
+        <div id="auth-view" class="w-full max-w-5xl bg-white rounded-3xl shadow-xl shadow-slate-200/60 border border-slate-100 overflow-hidden grid grid-cols-1 lg:grid-cols-12 transition-all duration-300">
+            
+            <!-- Left Decorative / Info Panel -->
+            <div class="lg:col-span-5 bg-gradient-to-br from-brand-700 via-brand-600 to-indigo-800 p-8 sm:p-10 text-white flex flex-col justify-between relative overflow-hidden">
+                <!-- Abstract Background Shapes -->
+                <div class="absolute -top-24 -left-24 w-64 h-64 rounded-full bg-white/10 blur-2xl pointer-events-none"></div>
+                <div class="absolute -bottom-24 -right-24 w-72 h-72 rounded-full bg-indigo-400/20 blur-2xl pointer-events-none"></div>
+
+                <div class="relative z-10">
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 text-xs font-medium backdrop-blur-sm border border-white/20 mb-6">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                        Unified Identity System
+                    </span>
+                    <h1 id="hero-title" class="text-2xl sm:text-3xl font-bold leading-tight mb-4">
+                        Welcome back to your personal workspace.
+                    </h1>
+                    <p id="hero-subtitle" class="text-brand-100 text-sm sm:text-base leading-relaxed">
+                        Sign in to access your profile dashboard, manage contact details, and customize your account preferences securely.
+                    </p>
+                </div>
+
+                <!-- Feature Highlights -->
+                <div class="relative z-10 mt-10 space-y-4">
+                    <div class="flex items-start gap-3">
+                        <div class="p-2 rounded-lg bg-white/10 shrink-0 mt-0.5">
+                            <i data-lucide="user-check" class="w-4 h-4 text-brand-200"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-sm font-semibold">Complete Profile Control</h3>
+                            <p class="text-xs text-brand-200 mt-0.5">Store name, phone, location, role, and personal notes in one place.</p>
+                        </div>
+                    </div>
+                    <div class="flex items-start gap-3">
+                        <div class="p-2 rounded-lg bg-white/10 shrink-0 mt-0.5">
+                            <i data-lucide="lock" class="w-4 h-4 text-brand-200"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-sm font-semibold">Real-Time Validation</h3>
+                            <p class="text-xs text-brand-200 mt-0.5">Instant password strength analysis and format verification.</p>
+                        </div>
+                    </div>
+
+                    <!-- Demo Account Quick-Fill Helper -->
+                    <div class="pt-4 mt-4 border-t border-white/15">
+                        <p class="text-xs text-brand-200 mb-2">Want to test immediately?</p>
+                        <button type="button" onclick="fillDemoCredentials()" class="w-full py-2.5 px-4 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-xs font-medium text-white flex items-center justify-center gap-2 transition-all">
+                            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                            Sign In with Demo Profile
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Form Container -->
+            <div class="lg:col-span-7 p-6 sm:p-10 flex flex-col justify-center">
+                
+                <!-- Tab Switcher -->
+                <div class="flex p-1 bg-slate-100 rounded-2xl mb-8 max-w-xs mx-auto sm:mx-0">
+                    <button type="button" id="tab-login" onclick="switchAuthTab('login')" class="flex-1 py-2.5 text-sm font-semibold rounded-xl bg-white text-slate-900 shadow-sm transition-all">
+                        Login
+                    </button>
+                    <button type="button" id="tab-register" onclick="switchAuthTab('register')" class="flex-1 py-2.5 text-sm font-semibold rounded-xl text-slate-500 hover:text-slate-900 transition-all">
+                        Sign Up
+                    </button>
+                </div>
+
+                <!-- ==================== LOGIN FORM ==================== -->
+                <form id="login-form" onsubmit="handleLogin(event)" class="space-y-5" novalidate>
+                    <div>
+                        <h2 class="text-xl font-bold text-slate-900">Sign In</h2>
+                        <p class="text-sm text-slate-500 mt-1">Enter your registered email and password to continue.</p>
+                    </div>
+
+                    <!-- Email Field -->
+                    <div>
+                        <label for="login-email" class="block text-sm font-medium text-slate-700 mb-1.5">Email Address</label>
+                        <div class="relative">
+                            <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                                <i data-lucide="mail" class="w-4 h-4"></i>
+                            </div>
+                            <input type="email" id="login-email" required placeholder="alex@example.com"
+                                class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 outline-none transition-all text-sm">
+                        </div>
+                        <p id="login-email-error" class="hidden text-xs text-rose-500 mt-1.5 flex items-center gap-1"></p>
+                    </div>
+
+                    <!-- Password Field -->
+                    <div>
+                        <div class="flex items-center justify-between mb-1.5">
+                            <label for="login-password" class="block text-sm font-medium text-slate-700">Password</label>
+                            <button type="button" onclick="showToast('Password reset link simulated for your email.', 'info')" class="text-xs font-medium text-brand-600 hover:text-brand-700">
+                                Forgot password?
+                            </button>
+                        </div>
+                        <div class="relative">
+                            <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                                <i data-lucide="key-round" class="w-4 h-4"></i>
+                            </div>
+                            <input type="password" id="login-password" required placeholder="••••••••"
+                                class="w-full pl-10 pr-11 py-2.5 rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 outline-none transition-all text-sm">
+                            <button type="button" onclick="togglePasswordVisibility('login-password', this)" aria-label="Toggle password visibility"
+                                class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600 transition-colors">
+                                <i data-lucide="eye" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                        <p id="login-password-error" class="hidden text-xs text-rose-500 mt-1.5 flex items-center gap-1"></p>
+                    </div>
+
+                    <!-- Remember Me -->
+                    <div class="flex items-center justify-between pt-1">
+                        <label class="inline-flex items-center gap-2.5 cursor-pointer select-none">
+                            <input type="checkbox" id="login-remember" checked class="w-4 h-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500">
+                            <span class="text-sm text-slate-600">Keep me signed in on this session</span>
+                        </label>
+                    </div>
+
+                    <button type="submit" class="w-full py-3 px-4 rounded-xl bg-brand-600 hover:bg-brand-700 active:scale-[0.99] text-white font-semibold text-sm shadow-lg shadow-brand-600/25 transition-all flex items-center justify-center gap-2">
+                        <span>Access Account</span>
+                        <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                    </button>
+
+                    <p class="text-center text-sm text-slate-500 pt-2">
+                        Don't have an account yet? 
+                        <button type="button" onclick="switchAuthTab('register')" class="font-semibold text-brand-600 hover:text-brand-700">Create one now</button>
+                    </p>
+                </form>
+
+                <!-- ==================== REGISTRATION FORM ==================== -->
+                <form id="register-form" onsubmit="handleRegister(event)" class="hidden space-y-4" novalidate>
+                    <div>
+                        <h2 class="text-xl font-bold text-slate-900">Create Account</h2>
+                        <p class="text-sm text-slate-500 mt-1">Fill in your core credentials and profile details below.</p>
+                    </div>
+
+                    <!-- Section 1: Core Credentials -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <!-- Full Name -->
+                        <div>
+                            <label for="reg-name" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Full Name *</label>
+                            <div class="relative">
+                                <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                                    <i data-lucide="user" class="w-4 h-4"></i>
+                                </div>
+                                <input type="text" id="reg-name" required placeholder="Selamawit Tadesse"
+                                    class="w-full pl-10 pr-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 outline-none transition-all text-sm">
+                            </div>
+                            <p id="reg-name-error" class="hidden text-xs text-rose-500 mt-1"></p>
+                        </div>
+
+                        <!-- Phone Number -->
+                        <div>
+                            <label for="reg-phone" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Phone Number *</label>
+                            <div class="relative">
+                                <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                                    <i data-lucide="phone" class="w-4 h-4"></i>
+                                </div>
+                                <input type="tel" id="reg-phone" required placeholder="+251 911 234 567"
+                                    class="w-full pl-10 pr-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 outline-none transition-all text-sm">
+                            </div>
+                            <p id="reg-phone-error" class="hidden text-xs text-rose-500 mt-1"></p>
+                        </div>
+                    </div>
+
+                    <!-- Email Address -->
+                    <div>
+                        <label for="reg-email" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Email Address *</label>
+                        <div class="relative">
+                            <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                                <i data-lucide="mail" class="w-4 h-4"></i>
+                            </div>
+                            <input type="email" id="reg-email" required placeholder="selam@example.com"
+                                class="w-full pl-10 pr-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 outline-none transition-all text-sm">
+                        </div>
+                        <p id="reg-email-error" class="hidden text-xs text-rose-500 mt-1"></p>
+                    </div>
+
+                    <!-- Password with Strength Indicator -->
+                    <div>
+                        <label for="reg-password" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Password *</label>
+                        <div class="relative">
+                            <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                                <i data-lucide="lock" class="w-4 h-4"></i>
+                            </div>
+                            <input type="password" id="reg-password" required placeholder="Min. 8 characters" oninput="updatePasswordStrength(this.value)"
+                                class="w-full pl-10 pr-11 py-2.5 rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 outline-none transition-all text-sm">
+                            <button type="button" onclick="togglePasswordVisibility('reg-password', this)" aria-label="Toggle password visibility"
+                                class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600 transition-colors">
+                                <i data-lucide="eye" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                        
+                        <!-- Strength Meter -->
+                        <div class="mt-2">
+                            <div class="flex items-center justify-between text-xs mb-1">
+                                <span class="text-slate-500">Password strength:</span>
+                                <span id="strength-label" class="font-semibold text-slate-400">None</span>
+                            </div>
+                            <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden flex gap-1">
+                                <div id="str-bar-1" class="h-full w-1/4 bg-slate-200 rounded-full transition-all duration-300"></div>
+                                <div id="str-bar-2" class="h-full w-1/4 bg-slate-200 rounded-full transition-all duration-300"></div>
+                                <div id="str-bar-3" class="h-full w-1/4 bg-slate-200 rounded-full transition-all duration-300"></div>
+                                <div id="str-bar-4" class="h-full w-1/4 bg-slate-200 rounded-full transition-all duration-300"></div>
+                            </div>
+                        </div>
+                        <p id="reg-password-error" class="hidden text-xs text-rose-500 mt-1"></p>
+                    </div>
+
+                    <!-- Section 2: Additional Profile Details -->
+                    <div class="pt-2 border-t border-slate-100">
+                        <p class="text-xs font-semibold text-brand-600 mb-3 flex items-center gap-1.5">
+                            <i data-lucide="sliders" class="w-3.5 h-3.5"></i>
+                            Additional Profile Details
+                        </p>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <!-- Date of Birth -->
+                            <div>
+                                <label for="reg-dob" class="block text-xs font-medium text-slate-600 mb-1">Date of Birth</label>
+                                <input type="date" id="reg-dob"
+                                    class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white focus:border-brand-500 outline-none transition-all text-sm text-slate-700">
+                            </div>
+
+                            <!-- Gender / Role -->
+                            <div>
+                                <label for="reg-role" class="block text-xs font-medium text-slate-600 mb-1">Role / Title</label>
+                                <select id="reg-role"
+                                    class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white focus:border-brand-500 outline-none transition-all text-sm text-slate-700">
+                                    <option value="Software Engineer">Software Engineer</option>
+                                    <option value="Product Designer">Product Designer</option>
+                                    <option value="Project Manager">Project Manager</option>
+                                    <option value="Student / Researcher">Student / Researcher</option>
+                                    <option value="Business Owner">Business Owner</option>
+                                    <option value="Other">Other</option>
+                                </select>
+                            </div>
+
+                            <!-- Country / Location -->
+                            <div>
+                                <label for="reg-location" class="block text-xs font-medium text-slate-600 mb-1">City / Country</label>
+                                <input type="text" id="reg-location" placeholder="Mekele, Ethiopia"
+                                    class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white focus:border-brand-500 outline-none transition-all text-sm">
+                            </div>
+                        </div>
+
+                        <!-- Gender Radio Pills & Bio -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3">
+                            <div>
+                                <label class="block text-xs font-medium text-slate-600 mb-1">Gender</label>
+                                <select id="reg-gender"
+                                    class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white focus:border-brand-500 outline-none transition-all text-sm text-slate-700">
+                                    <option value="Prefer not to say">Prefer not to say</option>
+                                    <option value="Female">Female</option>
+                                    <option value="Male">Male</option>
+                                    <option value="Non-binary">Non-binary</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label for="reg-bio" class="block text-xs font-medium text-slate-600 mb-1">Bio / Notes</label>
+                                <input type="text" id="reg-bio" placeholder="Short bio or status note..."
+                                    class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white focus:border-brand-500 outline-none transition-all text-sm">
+                            </div>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="w-full py-3 px-4 rounded-xl bg-brand-600 hover:bg-brand-700 active:scale-[0.99] text-white font-semibold text-sm shadow-lg shadow-brand-600/25 transition-all flex items-center justify-center gap-2 mt-2">
+                        <i data-lucide="user-plus" class="w-4 h-4"></i>
+                        <span>Complete Registration</span>
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- ==================== PROFILE DASHBOARD VIEW (LOGGED IN) ==================== -->
+        <div id="dashboard-view" class="hidden w-full max-w-5xl space-y-6 transition-all duration-300">
+            
+            <!-- Top Profile Banner Card -->
+            <div class="bg-white rounded-3xl shadow-sm border border-slate-200/80 overflow-hidden">
+                <div class="h-32 sm:h-40 bg-gradient-to-r from-brand-600 via-indigo-600 to-purple-600 relative">
+                    <div class="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAiIGhlaWdodD0iMjAiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PGNpcmNsZSBjeD0iMiIgY3k9IjIiIHI9IjEiIGZpbGw9InJnYmEoMjU1LDI1NSwyNTUsMC4xNSkiLz48L3N2Zz4=')]"></div>
+                </div>
+                <div class="px-6 sm:px-8 pb-6 sm:pb-8">
+                    <div class="flex flex-col sm:flex-row sm:items-end justify-between -mt-12 sm:-mt-14 gap-4">
+                        <div class="flex flex-col sm:flex-row sm:items-end gap-4">
+                            <!-- Avatar Initials -->
+                            <div id="dash-avatar" class="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl bg-slate-900 text-white border-4 border-white shadow-lg flex items-center justify-center text-3xl font-bold tracking-wider">
+                                ST
+                            </div>
+                            <div class="pb-1">
+                                <div class="flex items-center gap-2.5 flex-wrap">
+                                    <h1 id="dash-name" class="text-2xl font-bold text-slate-900">User Name</h1>
+                                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                                        Active Session
+                                    </span>
+                                </div>
+                                <p id="dash-role-location" class="text-sm text-slate-500 mt-0.5 flex items-center gap-2 flex-wrap">
+                                    <span>Role</span> • <span>Location</span>
+                                </p>
+                            </div>
+                        </div>
+
+                        <!-- Edit / Logout Controls -->
+                        <div class="flex items-center gap-3">
+                            <button id="edit-profile-btn" onclick="toggleEditMode(true)" class="px-4 py-2.5 rounded-xl bg-brand-50 hover:bg-brand-100 text-brand-700 font-semibold text-sm transition-colors flex items-center gap-2">
+                                <i data-lucide="edit-3" class="w-4 h-4"></i>
+                                <span>Edit Profile</span>
+                            </button>
+                            <button onclick="handleLogout()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-rose-50 text-slate-700 hover:text-rose-600 font-semibold text-sm transition-colors flex items-center gap-2">
+                                <i data-lucide="log-out" class="w-4 h-4"></i>
+                                <span>Sign Out</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Main Dashboard Grid -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                
+                <!-- Left Column: Account Summary & Security -->
+                <div class="space-y-6">
+                    <div class="bg-white rounded-3xl p-6 shadow-sm border border-slate-200/80">
+                        <h3 class="text-sm font-bold uppercase tracking-wider text-slate-400 mb-4">Quick Overview</h3>
+                        <div class="space-y-4">
+                            <div class="flex items-center gap-3.5">
+                                <div class="w-10 h-10 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center shrink-0">
+                                    <i data-lucide="mail" class="w-5 h-5"></i>
+                                </div>
+                                <div class="min-w-0">
+                                    <p class="text-xs text-slate-400">Primary Email</p>
+                                    <p id="card-email" class="text-sm font-medium text-slate-900 truncate">email@example.com</p>
+                                </div>
+                            </div>
+
+                            <div class="flex items-center gap-3.5">
+                                <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+                                    <i data-lucide="phone" class="w-5 h-5"></i>
+                                </div>
+                                <div class="min-w-0">
+                                    <p class="text-xs text-slate-400">Phone Number</p>
+                                    <p id="card-phone" class="text-sm font-medium text-slate-900 truncate">+251 000 0000</p>
+                                </div>
+                            </div>
+
+                            <div class="flex items-center gap-3.5">
+                                <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+                                    <i data-lucide="map-pin" class="w-5 h-5"></i>
+                                </div>
+                                <div class="min-w-0">
+                                    <p class="text-xs text-slate-400">Location</p>
+                                    <p id="card-location" class="text-sm font-medium text-slate-900 truncate">Not specified</p>
+                                </div>
+                            </div>
+
+                            <div class="flex items-center gap-3.5">
+                                <div class="w-10 h-10 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center shrink-0">
+                                    <i data-lucide="calendar" class="w-5 h-5"></i>
+                                </div>
+                                <div class="min-w-0">
+                                    <p class="text-xs text-slate-400">Member Since</p>
+                                    <p id="card-joined" class="text-sm font-medium text-slate-900">Nov 26, 2026</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Registered Accounts Switcher (Simulated Multi-User State) -->
+                    <div class="bg-white rounded-3xl p-6 shadow-sm border border-slate-200/80">
+                        <div class="flex items-center justify-between mb-3">
+                            <h3 class="text-sm font-bold uppercase tracking-wider text-slate-400">Session Accounts</h3>
+                            <span id="account-count-badge" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">1</span>
+                        </div>
+                        <p class="text-xs text-slate-500 mb-3">Accounts registered in this browser session:</p>
+                        <div id="session-accounts-list" class="space-y-2"></div>
+                    </div>
+                </div>
+
+                <!-- Right Column: Detailed Information & Inline Editor -->
+                <div class="lg:col-span-2 bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-slate-200/80">
+                    <div class="flex items-center justify-between pb-5 border-b border-slate-100">
+                        <div>
+                            <h2 class="text-lg font-bold text-slate-900">Personal & Profile Information</h2>
+                            <p class="text-sm text-slate-500">Manage your identity credentials and additional profile metadata.</p>
+                        </div>
+                        <span id="edit-mode-badge" class="hidden px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">
+                            Editing Mode
+                        </span>
+                    </div>
+
+                    <!-- READ-ONLY VIEW -->
+                    <div id="profile-read-view" class="mt-6 space-y-6">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-100">
+                                <span class="text-xs font-medium text-slate-400 uppercase tracking-wider">Full Name</span>
+                                <p id="view-name" class="text-base font-semibold text-slate-900 mt-1">—</p>
+                            </div>
+                            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-100">
+                                <span class="text-xs font-medium text-slate-400 uppercase tracking-wider">Email Address</span>
+                                <p id="view-email" class="text-base font-semibold text-slate-900 mt-1">—</p>
+                            </div>
+                            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-100">
+                                <span class="text-xs font-medium text-slate-400 uppercase tracking-wider">Phone Number</span>
+                                <p id="view-phone" class="text-base font-semibold text-slate-900 mt-1">—</p>
+                            </div>
+                            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-100">
+                                <span class="text-xs font-medium text-slate-400 uppercase tracking-wider">Password</span>
+                                <div class="flex items-center justify-between mt-1">
+                                    <p id="view-password" class="text-base font-mono font-semibold text-slate-900">••••••••</p>
+                                    <button type="button" onclick="toggleDashboardPassword()" class="text-xs font-semibold text-brand-600 hover:text-brand-700">
+                                        Reveal
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-100">
+                                <span class="text-xs font-medium text-slate-400 uppercase tracking-wider">Date of Birth</span>
+                                <p id="view-dob" class="text-base font-semibold text-slate-900 mt-1">—</p>
+                            </div>
+                            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-100">
+                                <span class="text-xs font-medium text-slate-400 uppercase tracking-wider">Gender</span>
+                                <p id="view-gender" class="text-base font-semibold text-slate-900 mt-1">—</p>
+                            </div>
+                            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-100">
+                                <span class="text-xs font-medium text-slate-400 uppercase tracking-wider">Role / Occupation</span>
+                                <p id="view-role" class="text-base font-semibold text-slate-900 mt-1">—</p>
+                            </div>
+                            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-100">
+                                <span class="text-xs font-medium text-slate-400 uppercase tracking-wider">City / Country</span>
+                                <p id="view-location" class="text-base font-semibold text-slate-900 mt-1">—</p>
+                            </div>
+                        </div>
+
+                        <div class="p-4 rounded-2xl bg-slate-50 border border-slate-100">
+                            <span class="text-xs font-medium text-slate-400 uppercase tracking-wider">Bio & Additional Notes</span>
+                            <p id="view-bio" class="text-sm text-slate-700 mt-1.5 leading-relaxed">No bio provided.</p>
+                        </div>
+                    </div>
+
+                    <!-- EDIT FORM VIEW -->
+                    <form id="profile-edit-form" onsubmit="saveProfileUpdates(event)" class="hidden mt-6 space-y-5">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1.5">Full Name *</label>
+                                <input type="text" id="edit-name" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 outline-none text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1.5">Email Address *</label>
+                                <input type="email" id="edit-email" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 outline-none text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1.5">Phone Number *</label>
+                                <input type="tel" id="edit-phone" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 outline-none text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1.5">Password *</label>
+                                <input type="text" id="edit-password" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 outline-none text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1.5">Date of Birth</label>
+                                <input type="date" id="edit-dob" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 outline-none text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1.5">Gender</label>
+                                <select id="edit-gender" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 outline-none text-sm">
+                                    <option value="Prefer not to say">Prefer not to say</option>
+                                    <option value="Female">Female</option>
+                                    <option value="Male">Male</option>
+                                    <option value="Non-binary">Non-binary</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1.5">Role / Occupation</label>
+                                <select id="edit-role" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 outline-none text-sm">
+                                    <option value="Software Engineer">Software Engineer</option>
+                                    <option value="Product Designer">Product Designer</option>
+                                    <option value="Project Manager">Project Manager</option>
+                                    <option value="Student / Researcher">Student / Researcher</option>
+                                    <option value="Business Owner">Business Owner</option>
+                                    <option value="Other">Other</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1.5">City / Country</label>
+                                <input type="text" id="edit-location" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 outline-none text-sm">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1.5">Bio & Additional Notes</label>
+                            <textarea id="edit-bio" rows="3" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 outline-none text-sm"></textarea>
+                        </div>
+
+                        <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-100">
+                            <button type="button" onclick="toggleEditMode(false)" class="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 font-semibold text-sm transition-colors">
+                                Cancel
+                            </button>
+                            <button type="submit" class="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold text-sm shadow-md shadow-brand-600/20 transition-all flex items-center gap-2">
+                                <i data-lucide="check" class="w-4 h-4"></i>
+                                <span>Save Changes</span>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="py-6 text-center text-xs text-slate-400 border-t border-slate-200/60 bg-white/50">
+        <p>NexusID Authentication & Profile Portal • In-Memory Session Demo</p>
+    </footer>
+
+    <!-- Application Logic -->
+    <script>
+        // ==================== IN-MEMORY STATE ====================
+        // Pre-populated with a realistic demo account so users can test Login immediately or register new ones
+        const appState = {
+            users: [
+                {
+                    id: 'usr-101',
+                    name: 'Dawit Gebremedhin',
+                    email: 'dawit@nexusid.io',
+                    password: 'Password123!',
+                    phone: '+251 914 789 012',
+                    dob: '1996-05-14',
+                    gender: 'Male',
+                    role: 'Software Engineer',
+                    location: 'Mekele, Ethiopia',
+                    bio: 'Full-stack developer passionate about building clean, accessible web applications and distributed systems.',
+                    joined: 'Nov 26, 2026'
+                }
+            ],
+            currentUser: null,
+            isPasswordRevealedInDashboard: false
+        };
+
+        // Initialize Lucide icons on page load
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+        });
+
+        // ==================== UI NOTIFICATION SYSTEM ====================
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            const styles = {
+                success: 'bg-slate-900 text-white border-slate-800',
+                error: 'bg-rose-600 text-white border-rose-700',
+                info: 'bg-brand-600 text-white border-brand-700'
+            };
+
+            const icons = {
+                success: 'check-circle-2',
+                error: 'alert-circle',
+                info: 'info'
+            };
+
+            toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3.5 rounded-2xl shadow-xl border ${styles[type]} transform transition-all duration-300 translate-y-2 opacity-0`;
+            toast.innerHTML = `
+                <i data-lucide="${icons[type]}" class="w-5 h-5 shrink-0"></i>
+                <p class="text-sm font-medium leading-snug">${message}</p>
+            `;
+
+            container.appendChild(toast);
+            lucide.createIcons({ root: toast });
+
+            // Trigger entrance animation
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            // Auto dismiss
+            setTimeout(() => {
+                toast.classList.add('opacity-0', '-translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        // ==================== TAB SWITCHING & HELPERS ====================
+        function switchAuthTab(tab) {
+            const loginForm = document.getElementById('login-form');
+            const registerForm = document.getElementById('register-form');
+            const tabLogin = document.getElementById('tab-login');
+            const tabRegister = document.getElementById('tab-register');
+            const heroTitle = document.getElementById('hero-title');
+            const heroSubtitle = document.getElementById('hero-subtitle');
+
+            clearFormErrors();
+
+            if (tab === 'login') {
+                loginForm.classList.remove('hidden');
+                registerForm.classList.add('hidden');
+                
+                tabLogin.className = 'flex-1 py-2.5 text-sm font-semibold rounded-xl bg-white text-slate-900 shadow-sm transition-all';
+                tabRegister.className = 'flex-1 py-2.5 text-sm font-semibold rounded-xl text-slate-500 hover:text-slate-900 transition-all';
+
+                heroTitle.textContent = 'Welcome back to your personal workspace.';
+                heroSubtitle.textContent = 'Sign in to access your profile dashboard, manage contact details, and customize your account preferences securely.';
+            } else {
+                loginForm.classList.add('hidden');
+                registerForm.classList.remove('hidden');
+
+                tabRegister.className = 'flex-1 py-2.5 text-sm font-semibold rounded-xl bg-white text-slate-900 shadow-sm transition-all';
+                tabLogin.className = 'flex-1 py-2.5 text-sm font-semibold rounded-xl text-slate-500 hover:text-slate-900 transition-all';
+
+                heroTitle.textContent = 'Create your unified identity profile.';
+                heroSubtitle.textContent = 'Register with your name, email, phone number, and personal details to unlock your customizable profile dashboard.';
+            }
+        }
+
+        function togglePasswordVisibility(inputId, btn) {
+            const input = document.getElementById(inputId);
+            const isPassword = input.type === 'password';
+            input.type = isPassword ? 'text' : 'password';
+            btn.innerHTML = `<i data-lucide="${isPassword ? 'eye-off' : 'eye'}" class="w-4 h-4"></i>`;
+            lucide.createIcons({ root: btn });
+        }
+
+        function fillDemoCredentials() {
+            switchAuthTab('login');
+            const demoUser = appState.users[0];
+            document.getElementById('login-email').value = demoUser.email;
+            document.getElementById('login-password').value = demoUser.password;
+            showToast('Demo credentials filled! Signing you in...', 'info');
+            setTimeout(() => {
+                loginUser(demoUser);
+            }, 600);
+        }
+
+        // ==================== PASSWORD STRENGTH METER ====================
+        function updatePasswordStrength(password) {
+            let score = 0;
+            if (password.length >= 8) score++;
+            if (/[A-Z]/.test(password) && /[a-z]/.test(password)) score++;
+            if (/\d/.test(password)) score++;
+            if (/[^A-Za-z0-9]/.test(password)) score++;
+
+            const bars = [
+                document.getElementById('str-bar-1'),
+                document.getElementById('str-bar-2'),
+                document.getElementById('str-bar-3'),
+                document.getElementById('str-bar-4')
+            ];
+            const label = document.getElementById('strength-label');
+
+            const configs = [
+                { text: 'None', color: 'bg-slate-200', textColor: 'text-slate-400' },
+                { text: 'Weak', color: 'bg-rose-500', textColor: 'text-rose-600' },
+                { text: 'Fair', color: 'bg-amber-500', textColor: 'text-amber-600' },
+                { text: 'Good', color: 'bg-sky-500', textColor: 'text-sky-600' },
+                { text: 'Strong', color: 'bg-emerald-500', textColor: 'text-emerald-600' }
+            ];
+
+            const activeScore = password.length === 0 ? 0 : Math.max(1, score);
+            const cfg = configs[activeScore];
+
+            label.textContent = cfg.text;
+            label.className = `font-semibold ${cfg.textColor}`;
+
+            bars.forEach((bar, index) => {
+                bar.className = `h-full w-1/4 rounded-full transition-all duration-300 ${index < activeScore ? cfg.color : 'bg-slate-200'}`;
+            });
+        }
+
+        // ==================== VALIDATION HELPERS ====================
+        function clearFormErrors() {
+            document.querySelectorAll('[id$="-error"]').forEach(el => {
+                el.classList.add('hidden');
+                el.textContent = '';
+            });
+        }
+
+        function setFieldError(elementId, message) {
+            const el = document.getElementById(elementId);
+            if (el) {
+                el.textContent = message;
+                el.classList.remove('hidden');
+            }
+        }
+
+        function isValidEmail(email) {
+            return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+        }
+
+        function isValidPhone(phone) {
+            return /^[+]?[\d\s\-()]{7,20}$/.test(phone.trim());
+        }
+
+        // ==================== AUTHENTICATION HANDLERS ====================
+        function handleRegister(event) {
+            event.preventDefault();
+            clearFormErrors();
+
+            const name = document.getElementById('reg-name').value.trim();
+            const phone = document.getElementById('reg-phone').value.trim();
+            const email = document.getElementById('reg-email').value.trim().toLowerCase();
+            const password = document.getElementById('reg-password').value;
+            const dob = document.getElementById('reg-dob').value;
+            const role = document.getElementById('reg-role').value;
+            const location = document.getElementById('reg-location').value.trim();
+            const gender = document.getElementById('reg-gender').value;
+            const bio = document.getElementById('reg-bio').value.trim();
+
+            let isValid = true;
+
+            if (name.length < 2) {
+                setFieldError('reg-name-error', 'Please enter your full name.');
+                isValid = false;
+            }
+
+            if (!isValidPhone(phone)) {
+                setFieldError('reg-phone-error', 'Enter a valid phone number (7–20 digits).');
+                isValid = false;
+            }
+
+            if (!isValidEmail(email)) {
+                setFieldError('reg-email-error', 'Please enter a valid email address.');
+                isValid = false;
+            } else if (appState.users.some(u => u.email === email)) {
+                setFieldError('reg-email-error', 'This email is already registered.');
+                isValid = false;
+            }
+
+            if (password.length < 6) {
+                setFieldError('reg-password-error', 'Password must be at least 6 characters long.');
+                isValid = false;
+            }
+
+            if (!isValid) {
+                showToast('Please fix the highlighted errors in the form.', 'error');
+                return;
+            }
+
+            const today = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+
+            const newUser = {
+                id: 'usr-' + Date.now(),
+                name,
+                email,
+                password,
+                phone,
+                dob: dob || 'Not specified',
+                gender,
+                role,
+                location: location || 'Not specified',
+                bio: bio || 'No additional notes provided.',
+                joined: today
+            };
+
+            appState.users.push(newUser);
+            document.getElementById('register-form').reset();
+            updatePasswordStrength('');
+            
+            showToast(`Welcome, ${newUser.name}! Account created successfully.`);
+            loginUser(newUser);
+        }
+
+        function handleLogin(event) {
+            event.preventDefault();
+            clearFormErrors();
+
+            const email = document.getElementById('login-email').value.trim().toLowerCase();
+            const password = document.getElementById('login-password').value;
+
+            let isValid = true;
+
+            if (!isValidEmail(email)) {
+                setFieldError('login-email-error', 'Please enter a valid email address.');
+                isValid = false;
+            }
+
+            if (!password) {
+                setFieldError('login-password-error', 'Please enter your password.');
+                isValid = false;
+            }
+
+            if (!isValid) return;
+
+            const matchedUser = appState.users.find(u => u.email === email && u.password === password);
+
+            if (!matchedUser) {
+                setFieldError('login-password-error', 'Invalid email or password. Try the Demo Profile button on the left.');
+                showToast('Authentication failed. Check your credentials.', 'error');
+                return;
+            }
+
+            showToast(`Welcome back, ${matchedUser.name}!`);
+            loginUser(matchedUser);
+        }
+
+        function loginUser(user) {
+            appState.currentUser = user;
+            appState.isPasswordRevealedInDashboard = false;
+            toggleEditMode(false);
+            renderDashboard();
+
+            document.getElementById('auth-view').classList.add('hidden');
+            document.getElementById('dashboard-view').classList.remove('hidden');
+
+            // Update Navbar
+            document.getElementById('nav-actions').innerHTML = `
+                <div class="flex items-center gap-3">
+                    <span class="hidden sm:inline-block text-sm font-medium text-slate-600">${user.name}</span>
+                    <button onclick="handleLogout()" class="text-sm font-medium bg-slate-100 hover:bg-rose-50 text-slate-700 hover:text-rose-600 px-3.5 py-2 rounded-xl transition-colors flex items-center gap-1.5">
+                        <i data-lucide="log-out" class="w-4 h-4"></i>
+                        <span>Logout</span>
+                    </button>
+                </div>
+            `;
+            lucide.createIcons();
+        }
+
+        function handleLogout() {
+            appState.currentUser = null;
+            document.getElementById('dashboard-view').classList.add('hidden');
+            document.getElementById('auth-view').classList.remove('hidden');
+            document.getElementById('login-form').reset();
+
+            // Restore Navbar
+            document.getElementById('nav-actions').innerHTML = `
+                <button onclick="switchAuthTab('login')" class="text-sm font-medium text-slate-600 hover:text-brand-600 px-3 py-2 rounded-lg transition-colors">
+                    Sign In
+                </button>
+                <button onclick="switchAuthTab('register')" class="text-sm font-medium bg-brand-600 hover:bg-brand-700 text-white px-4 py-2 rounded-xl shadow-sm transition-all">
+                    Create Account
+                </button>
+            `;
+            showToast('You have been signed out safely.', 'info');
+        }
+
+        // ==================== DASHBOARD RENDERING & EDITING ====================
+        function getInitials(name) {
+            return name
+                .split(' ')
+                .filter(Boolean)
+                .slice(0, 2)
+                .map(n => n[0].toUpperCase())
+                .join('') || 'U';
+        }
+
+        function renderDashboard() {
+            const u = appState.currentUser;
+            if (!u) return;
+
+            document.getElementById('dash-avatar').textContent = getInitials(u.name);
+            document.getElementById('dash-name').textContent = u.name;
+            document.getElementById('dash-role-location').textContent = `${u.role} • ${u.location}`;
+
+            document.getElementById('card-email').textContent = u.email;
+            document.getElementById('card-phone').textContent = u.phone;
+            document.getElementById('card-location').textContent = u.location;
+            document.getElementById('card-joined').textContent = u.joined;
+
+            document.getElementById('view-name').textContent = u.name;
+            document.getElementById('view-email').textContent = u.email;
+            document.getElementById('view-phone').textContent = u.phone;
+            document.getElementById('view-password').textContent = appState.isPasswordRevealedInDashboard ? u.password : '••••••••';
+            document.getElementById('view-dob').textContent = u.dob || 'Not specified';
+            document.getElementById('view-gender').textContent = u.gender || 'Prefer not to say';
+            document.getElementById('view-role').textContent = u.role || 'Other';
+            document.getElementById('view-location').textContent = u.location || 'Not specified';
+            document.getElementById('view-bio').textContent = u.bio || 'No bio provided.';
+
+            // Render Session Accounts Switcher
+            const listContainer = document.getElementById('session-accounts-list');
+            document.getElementById('account-count-badge').textContent = appState.users.length;
+            listContainer.innerHTML = appState.users.map(acc => {
+                const isCurrent = acc.id === u.id;
+                return `
+                    <div class="flex items-center justify-between p-2.5 rounded-xl border ${isCurrent ? 'bg-brand-50/70 border-brand-200' : 'bg-slate-50 border-slate-100'}">
+                        <div class="min-w-0 pr-2">
+                            <p class="text-xs font-semibold text-slate-900 truncate">${acc.name}</p>
+                            <p class="text-[11px] text-slate-500 truncate">${acc.email}</p>
+                        </div>
+                        ${isCurrent 
+                            ? '<span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-brand-600 text-white shrink-0">Active</span>'
+                            : `<button onclick="switchSessionUser('${acc.id}')" class="text-xs font-semibold text-brand-600 hover:underline shrink-0">Switch</button>`
+                        }
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function switchSessionUser(userId) {
+            const target = appState.users.find(u => u.id === userId);
+            if (target) {
+                loginUser(target);
+                showToast(`Switched profile to ${target.name}`, 'info');
+            }
+        }
+
+        function toggleDashboardPassword() {
+            appState.isPasswordRevealedInDashboard = !appState.isPasswordRevealedInDashboard;
+            const u = appState.currentUser;
+            document.getElementById('view-password').textContent = appState.isPasswordRevealedInDashboard ? u.password : '••••••••';
+            event.target.textContent = appState.isPasswordRevealedInDashboard ? 'Hide' : 'Reveal';
+        }
+
+        function toggleEditMode(enable) {
+            const readView = document.getElementById('profile-read-view');
+            const editForm = document.getElementById('profile-edit-form');
+            const editBadge = document.getElementById('edit-mode-badge');
+            const editBtn = document.getElementById('edit-profile-btn');
+
+            if (enable && appState.currentUser) {
+                const u = appState.currentUser;
+                document.getElementById('edit-name').value = u.name;
+                document.getElementById('edit-email').value = u.email;
+                document.getElementById('edit-phone').value = u.phone;
+                document.getElementById('edit-password').value = u.password;
+                document.getElementById('edit-dob').value = u.dob !== 'Not specified' ? u.dob : '';
+                document.getElementById('edit-gender').value = u.gender;
+                document.getElementById('edit-role').value = u.role;
+                document.getElementById('edit-location').value = u.location !== 'Not specified' ? u.location : '';
+                document.getElementById('edit-bio').value = u.bio;
+
+                readView.classList.add('hidden');
+                editForm.classList.remove('hidden');
+                editBadge.classList.remove('hidden');
+                editBtn.classList.add('hidden');
+            } else {
+                readView.classList.remove('hidden');
+                editForm.classList.add('hidden');
+                editBadge.classList.add('hidden');
+                editBtn.classList.remove('hidden');
+            }
+        }
+
+        function saveProfileUpdates(event) {
+            event.preventDefault();
+            const u = appState.currentUser;
+            if (!u) return;
+
+            const updatedName = document.getElementById('edit-name').value.trim();
+            const updatedEmail = document.getElementById('edit-email').value.trim().toLowerCase();
+            const updatedPhone = document.getElementById('edit-phone').value.trim();
+            const updatedPassword = document.getElementById('edit-password').value;
+
+            if (updatedName.length < 2 || !isValidEmail(updatedEmail) || !isValidPhone(updatedPhone) || updatedPassword.length < 6) {
+                showToast('Please ensure Name, Email, Phone, and Password (6+ chars) are valid.', 'error');
+                return;
+            }
+
+            // Check email uniqueness excluding current user
+            if (appState.users.some(acc => acc.email === updatedEmail && acc.id !== u.id)) {
+                showToast('Another account is already using this email address.', 'error');
+                return;
+            }
+
+            u.name = updatedName;
+            u.email = updatedEmail;
+            u.phone = updatedPhone;
+            u.password = updatedPassword;
+            u.dob = document.getElementById('edit-dob').value || 'Not specified';
+            u.gender = document.getElementById('edit-gender').value;
+            u.role = document.getElementById('edit-role').value;
+            u.location = document.getElementById('edit-location').value.trim() || 'Not specified';
+            u.bio = document.getElementById('edit-bio').value.trim() || 'No bio provided.';
+
+            toggleEditMode(false);
+            renderDashboard();
+            showToast('Profile details updated successfully!');
+        }
+    </script>
+</body>
+</html>
